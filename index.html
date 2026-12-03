@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Bahasa Bros: World 1-1 (Kata Baku SMA)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #111;
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Top NES HUD */
+    #hud-bar {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #000000;
+      font-size: clamp(9px, 1.5vw, 13px);
+      gap: 10px;
+    }
+
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-label {
+      color: #F8D878;
+    }
+
+    /* NES Style Dialog / Overlay Base */
+    .nes-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .nes-box {
+      background: #000000;
+      border: 4px solid #ffffff;
+      box-shadow:
+        0 0 0 4px #000000,
+        0 0 0 8px #F89800,
+        8px 8px 0 8px rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+
+    .nes-title {
+      color: #F8D878;
+      text-shadow: 3px 3px 0 #C84C0C;
+      text-align: center;
+      margin: 0 0 14px 0;
+      font-size: clamp(14px, 2.6vw, 22px);
+      line-height: 1.4;
+    }
+
+    .nes-subtitle {
+      color: #7CF87C;
+      text-align: center;
+      font-size: clamp(9px, 1.6vw, 12px);
+      margin-bottom: 16px;
+    }
+
+    .nes-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: #E52521;
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 0 #7C0800;
+      padding: 12px 18px;
+      font-size: clamp(10px, 1.8vw, 13px);
+      cursor: pointer;
+      border-radius: 4px;
+      transition: transform 0.08s ease, background 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .nes-btn:hover {
+      background: #FF3B30;
+    }
+
+    .nes-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7C0800;
+    }
+
+    .nes-btn.green {
+      background: #00A800;
+      box-shadow: 0 4px 0 #005800;
+    }
+
+    .nes-btn.green:hover {
+      background: #00C800;
+    }
+
+    .nes-btn.gold {
+      background: #F89800;
+      color: #000;
+      box-shadow: 0 4px 0 #884400;
+    }
+
+    /* Quiz Options */
+    .quiz-badge {
+      display: inline-block;
+      background: #F89800;
+      color: #000;
+      padding: 4px 10px;
+      font-size: 10px;
+      margin-bottom: 12px;
+      border: 2px solid #fff;
+    }
+
+    .quiz-question {
+      font-size: clamp(10px, 1.8vw, 13px);
+      color: #FFFFFF;
+      margin-bottom: 16px;
+      line-height: 1.75;
+      background: #14182E;
+      padding: 12px;
+      border: 2px solid #5C94FC;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .quiz-options.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .option-btn {
+      font-family: 'Press Start 2P', monospace;
+      text-align: left;
+      background: #1C1C1C;
+      color: #FFFFFF;
+      border: 3px solid #A8A8A8;
+      padding: 12px;
+      font-size: clamp(9px, 1.6vw, 12px);
+      line-height: 1.55;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: all 0.1s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #F8D878;
+      background: #2C2410;
+      transform: translateX(3px);
+    }
+
+    .option-btn.correct {
+      background: #005800 !important;
+      border-color: #7CF87C !important;
+      color: #FFFFFF !important;
+    }
+
+    .option-btn.wrong {
+      background: #7C0800 !important;
+      border-color: #FF6B6B !important;
+      color: #FFFFFF !important;
+    }
+
+    .option-key {
+      color: #F8D878;
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback {
+      margin-top: 16px;
+      padding: 12px;
+      border: 3px solid #fff;
+      font-size: clamp(9px, 1.5vw, 11px);
+      line-height: 1.7;
+    }
+
+    .quiz-feedback.success {
+      background: #083B08;
+      border-color: #7CF87C;
+      color: #D8FFD8;
+    }
+
+    .quiz-feedback.error {
+      background: #420808;
+      border-color: #FF7878;
+      color: #FFD8D8;
+    }
+
+    /* Audio & Reset floating buttons */
+    #top-controls {
+      position: absolute;
+      top: 48px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      border: 2px solid #fff;
+      padding: 7px 10px;
+      font-size: 10px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .mini-btn:hover {
+      background: #C84C0C;
+    }
+
+    /* Virtual Touch / On-Screen Controller */
+    #touch-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .dpad-group, .action-group {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 14px;
+      background: rgba(25, 25, 25, 0.72);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn.jump-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: rgba(229, 37, 33, 0.82);
+      border-color: #FFD8D8;
+      font-size: 12px;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ctrl-btn.pressed, .ctrl-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+      background: rgba(248, 152, 0, 0.88);
+    }
+
+    @media (min-width: 900px) {
+      .ctrl-btn {
+        width: 54px;
+        height: 54px;
+        opacity: 0.78;
+      }
+      .ctrl-btn.jump-btn {
+        width: 64px;
+        height: 64px;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+      background: #14182E;
+      padding: 12px;
+      border: 2px solid #5C94FC;
+      font-size: 11px;
+    }
+
+    .stat-item span {
+      color: #F8D878;
+      display: block;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top NES HUD -->
+    <div id="hud-bar">
+      <div class="hud-col">
+        <span class="hud-label">BAHASA</span>
+        <span id="hud-score">000000</span>
+      </div>
+      <div class="hud-col">
+        <span class="hud-label">KOIN</span>
+        <span id="hud-coins">x00</span>
+      </div>
+      <div class="hud-col">
+        <span class="hud-label">SOAL [?]</span>
+        <span id="hud-solved">0/5</span>
+      </div>
+      <div class="hud-col">
+        <span class="hud-label">WORLD</span>
+        <span>1-1</span>
+      </div>
+      <div class="hud-col">
+        <span class="hud-label">TIME</span>
+        <span id="hud-time">400</span>
+      </div>
+    </div>
+
+    <!-- Top Right Utility Controls -->
+    <div id="top-controls">
+      <button id="btn-sound" class="mini-btn" title="Suara 8-Bit">SFX: ON</button>
+      <button id="btn-reset" class="mini-btn" title="Ulang Level">ULANG</button>
+    </div>
+
+    <!-- Virtual On-Screen Controls (Keyboard + Touch Friendly) -->
+    <div id="touch-controls">
+      <div class="dpad-group">
+        <button id="btn-left" class="ctrl-btn" aria-label="Kiri">&#9664;</button>
+        <button id="btn-right" class="ctrl-btn" aria-label="Kanan">&#9654;</button>
+      </div>
+      <div class="action-group">
+        <button id="btn-jump" class="ctrl-btn jump-btn" aria-label="Lompat">
+          <span>&#9650;</span>
+          <span style="font-size:9px;">LOMPAT</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div id="start-overlay" class="nes-overlay">
+      <div class="nes-box" style="text-align: center;">
+        <div style="color:#5C94FC; font-size:10px; margin-bottom:8px;">EDISI BAHASA INDONESIA SMA</div>
+        <h1 class="nes-title">SUPER BAHASA BROS<br>WORLD 1-1</h1>
+        <p class="nes-subtitle">MATERI: KATA BAKU &amp; TIDAK BAKU (EYD V / KBBI)</p>
+
+        <div style="text-align:left; font-size:10px; background:#14182E; border:2px solid #5C94FC; padding:14px; margin-bottom:18px; line-height:1.8;">
+          <div style="color:#F8D878; margin-bottom:6px;">MISI PETUALANGAN:</div>
+          <div>1. Sundul ke-5 Blok <span style="color:#F89800;">[?]</span> dari bawah untuk memunculkan Jamur Super &amp; Soal Kuis SMA.</div>
+          <div>2. Jawab benar untuk tumbuh menjadi <span style="color:#7CF87C;">SUPER MARIO</span> (+1000 Skor, +5 Koin).</div>
+          <div>3. Injak <span style="color:#FF9E6D;">Goomba</span> dari atas (+200 Skor) &amp; lompati jurang!</div>
+          <div>4. Raih <span style="color:#7CF87C;">Tiang Bendera</span> di akhir setelah ke-5 soal terjawab!</div>
+          <div style="margin-top:8px; color:#A8D8FF;">KONTROL: Panah Kiri/Kanan (A/D) &amp; Atas/Spasi (W) atau Tombol Layar.</div>
+        </div>
+
+        <button id="btn-start-game" class="nes-btn green">MULAI PETUALANGAN &#9654;</button>
+      </div>
+    </div>
+
+    <!-- QUIZ POP-UP MODAL -->
+    <div id="quiz-overlay" class="nes-overlay hidden">
+      <div class="nes-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="quiz-badge" class="quiz-badge">BLOK ? #1 &bull; TINGKAT DASAR</span>
+          <span style="font-size:10px; color:#F8D878;">JAMUR SUPER MUNCUL!</span>
+        </div>
+
+        <div id="quiz-question" class="quiz-question"></div>
+
+        <div id="quiz-options" class="quiz-options"></div>
+
+        <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+
+        <div id="quiz-actions" style="margin-top:16px; text-align:right;" class="hidden">
+          <button id="btn-quiz-continue" class="nes-btn green">LANJUT MAIN &#9654;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY SCREEN OVERLAY -->
+    <div id="victory-overlay" class="nes-overlay hidden">
+      <div class="nes-box" style="text-align:center;">
+        <div style="color:#7CF87C; font-size:11px; margin-bottom:8px;">STAGE CLEAR!</div>
+        <h2 class="nes-title">SELAMAT! WORLD 1-1 SELESAI</h2>
+        <p style="font-size:10px; color:#D8E8FF; line-height:1.7;">
+          Kamu telah menaklukkan seluruh rintangan dan menguasai materi <span style="color:#F8D878;">Kata Baku &amp; Tidak Baku</span> jenjang SMA!
+        </p>
+
+        <div class="stat-grid">
+          <div class="stat-item">TOTAL SKOR<span id="final-score">000000</span></div>
+          <div class="stat-item">KOIN TERKUMPUL<span id="final-coins">x00</span></div>
+          <div class="stat-item">SOAL TERJAWAB<span id="final-solved">5 / 5</span></div>
+          <div class="stat-item">BONUS WAKTU<span id="final-time-bonus">+0</span></div>
+        </div>
+
+        <button id="btn-play-again" class="nes-btn gold">MAIN LAGI &#8635;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * SUPER BAHASA BROS: WORLD 1-1 (KATA BAKU & TIDAK BAKU - SMA)
+     * Retro 8-Bit NES Platformer + Educational Quiz Engine
+     * =========================================================================
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO API 8-BIT CHIPTUNE SYNTHESIZER (NO EXTERNAL ASSETS)
+    // =========================================================================
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = 'square', volume = 0.12, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      jump() {
+        this.playTone(220, 0.16, 'square', 0.11, 580);
+      }
+
+      bump() {
+        this.playTone(140, 0.09, 'triangle', 0.16, 70);
+      }
+
+      questionSpawn() {
+        const notes = [330, 392, 659, 523, 587, 784];
+        notes.forEach((n, i) => {
+          this.playTone(n, 0.07, 'square', 0.1, null, i * 0.055);
+        });
+      }
+
+      coin() {
+        this.playTone(987.77, 0.08, 'square', 0.11, null, 0);
+        this.playTone(1318.51, 0.24, 'square', 0.11, null, 0.08);
+      }
+
+      stomp() {
+        this.playTone(320, 0.08, 'square', 0.14, 110);
+      }
+
+      hurt() {
+        this.playTone(300, 0.12, 'sawtooth', 0.14, 120, 0);
+        this.playTone(220, 0.18, 'sawtooth', 0.14, 80, 0.1);
+      }
+
+      correct() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const times = [0, 0.09, 0.18, 0.27, 0.42, 0.54];
+        notes.forEach((n, i) => {
+          this.playTone(n, 0.12, 'square', 0.12, null, times[i]);
+        });
+      }
+
+      wrong() {
+        this.playTone(185, 0.18, 'sawtooth', 0.14, 150, 0);
+        this.playTone(146.83, 0.32, 'sawtooth', 0.14, 110, 0.18);
+      }
+
+      victory() {
+        const melody = [
+          { f: 392.00, t: 0.00, d: 0.11 },
+          { f: 523.25, t: 0.12, d: 0.11 },
+          { f: 659.25, t: 0.24, d: 0.11 },
+          { f: 783.99, t: 0.36, d: 0.22 },
+          { f: 659.25, t: 0.60, d: 0.14 },
+          { f: 783.99, t: 0.76, d: 0.45 }
+        ];
+        melody.forEach(m => this.playTone(m.f, m.d, 'square', 0.13, null, m.t));
+      }
+    }
+
+    const sfx = new RetroAudio();
+
+    // =========================================================================
+    // 2. BANK SOAL SMA: KATA BAKU & TIDAK BAKU (5 TINGKAT KESULITAN BERTAHAP)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        level: "BLOK ? #1 \u2022 TINGKAT DASAR",
+        question: "Manakah di antara kosakata berikut yang merupakan bentuk KATA BAKU sesuai KBBI dan EYD V?",
+        options: [
+          "Apotik",
+          "Praktek",
+          "Analisis",
+          "Resiko"
+        ],
+        correctIndex: 2,
+        explanation: "Kata baku yang tepat adalah 'analisis' (bukan analisa). Bentuk baku lainnya: apotek, praktik, dan risiko."
+      },
+      {
+        level: "BLOK ? #2 \u2022 MENENGAH-MUDAH",
+        question: "Lengkapi kalimat rumpang berikut dengan kata baku yang tepat:\n\"Para peserta didik kelas XII sedang melakukan ... penelitian ilmiah di laboratorium biologi.\"",
+        options: [
+          "aktifitas",
+          "aktivitas",
+          "aktipitas",
+          "aktiviti"
+        ],
+        correctIndex: 1,
+        explanation: "Berdasarkan kaidah penyerapan bahasa asing (-ity menjadi -itas), bentuk bakunya adalah 'aktivitas' (menggunakan huruf 'v', bukan 'f')."
+      },
+      {
+        level: "BLOK ? #3 \u2022 MENENGAH",
+        question: "Manakah kalimat efektif di bawah ini yang seluruh kosakatanya menggunakan KATA BAKU secara tepat?",
+        options: [
+          "Atlet nasional itu sudah mendapat ijin resmi untuk bertanding.",
+          "Jadwal latihan diubah sesuai nasehat pelatih kepala.",
+          "Atlet itu telah memperoleh izin bertanding sesuai jadwal.",
+          "Nasehat dokter sangat bermanfaat bagi kebugaran para atlit."
+        ],
+        correctIndex: 2,
+        explanation: "Kalimat C menggunakan kata baku sepenuhnya: 'atlet' (bukan atlit), 'izin' (bukan ijin), dan 'jadwal' (bukan jadual). Bentuk baku lainnya: 'nasihat'."
+      },
+      {
+        level: "BLOK ? #4 \u2022 MENENGAH-SULIT",
+        question: "Perhatikan deretan kata serapan berikut! Manakah kelompok kata yang SELURUHNYA merupakan bentuk BAKU?",
+        options: [
+          "sekedar, hirarki, diagnosa",
+          "sekadar, hierarki, diagnosis",
+          "sekadar, hirarki, diagnosis",
+          "sekedar, hierarki, diagnosa"
+        ],
+        correctIndex: 1,
+        explanation: "Bentuk baku dalam KBBI adalah 'sekadar' (dari akar kata kadar), 'hierarki' (mempertahankan vokal 'ie'), dan 'diagnosis' (bukan diagnosa)."
+      },
+      {
+        level: "BLOK ? #5 \u2022 HOTS (ANALISIS TEKS)",
+        question: "Cermati kutipan proposal SMA berikut:\n\"Panitia berupaya mengubah (1) metode (2) kegiatan ekstrakurikuler (3) agar berjalan lebih efektif dan komplit (4).\"\nKata TIDAK BAKU dalam kalimat tersebut ditunjukkan oleh nomor...",
+        options: [
+          "(1) mengubah",
+          "(2) metode",
+          "(3) ekstrakurikuler",
+          "(4) komplit"
+        ],
+        correctIndex: 3,
+        explanation: "Kata (4) 'komplit' adalah bentuk tidak baku; bentuk bakunya adalah 'komplet'. Kata 'mengubah' (meN- + ubah), 'metode', dan 'ekstrakurikuler' sudah baku."
+      }
+    ];
+
+    // =========================================================================
+    // 3. GAME CONSTANTS & WORLD CONFIGURATION (TILE SIZE = 32px)
+    // =========================================================================
+    const TILE = 32;
+    const WORLD_COLS = 148;
+    const WORLD_ROWS = 15;
+    const LOGICAL_HEIGHT = WORLD_ROWS * TILE; // 480px
+    const GROUND_ROW = 13;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      mode: 'START', // 'START', 'PLAYING', 'QUIZ', 'FLAG_SLIDE', 'VICTORY'
+      score: 0,
+      coins: 0,
+      time: 400,
+      timeAccumulator: 0,
+      animFrame: 0,
+      animTimer: 0,
+      cameraX: 0,
+      bannerMessage: '',
+      bannerTimer: 0,
+      activeQuestionBlock: null,
+      selectedOption: null,
+      quizAnsweredCorrectly: false,
+      flagY: 0,
+      flagSliding: false,
+      victoryDelay: 0
+    };
+
+    const keys = {
+      left: false,
+      right: false,
+      jump: false,
+      jumpJustPressed: false
+    };
+
+    // =========================================================================
+    // 4. LEVEL DATA: GROUND PITS, PLATFORMS, 5 '?' BLOCKS, SCENERY, ENEMIES
+    // =========================================================================
+    const PITS = [
+      { start: 26, end: 28 },
+      { start: 54, end: 56 },
+      { start: 84, end: 87 },
+      { start: 112, end: 115 },
+      { start: 132, end: 134 }
+    ];
+
+    function isPitColumn(col) {
+      return PITS.some(p => col >= p.start && col <= p.end);
+    }
+
+    let blocks = [];
+    let mushrooms = [];
+    let floatingTexts = [];
+    let particles = [];
+    let goombas = [];
+
+    const HILLS = [
+      { col: 2, size: 'large' },
+      { col: 16, size: 'small' },
+      { col: 33, size: 'large' },
+      { col: 48, size: 'small' },
+      { col: 64, size: 'large' },
+      { col: 78, size: 'small' },
+      { col: 93, size: 'large' },
+      { col: 118, size: 'small' }
+    ];
+
+    const BUSHES = [
+      { col: 9, widthTiles: 3 },
+      { col: 21, widthTiles: 2 },
+      { col: 40, widthTiles: 4 },
+      { col: 60, widthTiles: 2 },
+      { col: 72, widthTiles: 3 },
+      { col: 99, widthTiles: 3 },
+      { col: 123, widthTiles: 2 }
+    ];
+
+    const CLOUDS = [
+      { col: 5, row: 2.3, widthTiles: 3 },
+      { col: 18, row: 1.8, widthTiles: 4 },
+      { col: 31, row: 2.6, widthTiles: 2 },
+      { col: 44, row: 1.7, widthTiles: 3 },
+      { col: 58, row: 2.4, widthTiles: 4 },
+      { col: 73, row: 1.9, widthTiles: 3 },
+      { col: 88, row: 2.5, widthTiles: 3 },
+      { col: 103, row: 1.8, widthTiles: 4 },
+      { col: 119, row: 2.2, widthTiles: 3 },
+      { col: 135, row: 1.9, widthTiles: 3 }
+    ];
+
+    const GOAL = {
+      poleCol: 138,
+      poleTopRow: 3,
+      poleBottomRow: 12,
+      castleCol: 142
+    };
+
+    const player = {
+      x: 3 * TILE,
+      y: (GROUND_ROW - 1) * TILE,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 30,
+      facing: 1,
+      onGround: false,
+      isSuper: false,
+      invulnTimer: 0,
+      walkCycle: 0,
+      lastSafeX: 3 * TILE,
+      lastSafeY: (GROUND_ROW - 1) * TILE,
+      autoWalkToCastle: false
+    };
+
+    function getSolvedCount() {
+      return blocks.filter(b => b.questionIdx >= 0 && b.solved).length;
+    }
+
+    function buildLevel() {
+      blocks = [];
+      mushrooms = [];
+      floatingTexts = [];
+      particles = [];
+
+      const addBlock = (col, row, type, questionIdx = -1) => {
+        blocks.push({
+          col,
+          row,
+          x: col * TILE,
+          y: row * TILE,
+          type,
+          questionIdx,
+          solved: false,
+          bumpOffset: 0,
+          bumpVel: 0
+        });
+      };
+
+      // Section 1: Q1 standalone
+      addBlock(11, 9, 'question', 0);
+      addBlock(17, 9, 'brick');
+      addBlock(18, 9, 'brick');
+      addBlock(19, 9, 'brick');
+
+      // Section 2: Q2 flanked by bricks + multi-tier high bricks
+      addBlock(33, 9, 'brick');
+      addBlock(34, 9, 'question', 1);
+      addBlock(35, 9, 'brick');
+
+      for (let c = 40; c <= 43; c++) addBlock(c, 9, 'brick');
+      for (let c = 44; c <= 48; c++) addBlock(c, 5, 'brick');
+
+      // Section 3: Q3 elevated above platform
+      for (let c = 61; c <= 65; c++) addBlock(c, 9, 'brick');
+      addBlock(64, 5, 'brick');
+      addBlock(65, 5, 'question', 2);
+      addBlock(66, 5, 'brick');
+
+      addBlock(72, 10, 'brick');
+      addBlock(75, 8, 'brick');
+      addBlock(76, 8, 'brick');
+
+      // Section 4: Q4 near/above pit + long bridge
+      addBlock(83, 9, 'brick');
+      addBlock(85, 8, 'question', 3);
+      addBlock(88, 9, 'brick');
+
+      for (let c = 93; c <= 100; c++) addBlock(c, 9, 'brick');
+      addBlock(96, 5, 'brick');
+      addBlock(97, 5, 'brick');
+
+      // Section 5: Q5 multi-tiered HOTS + final staircase
+      addBlock(106, 10, 'brick');
+      addBlock(107, 10, 'brick');
+      addBlock(109, 7, 'brick');
+      addBlock(110, 7, 'brick');
+      addBlock(111, 7, 'brick');
+
+      for (let c = 117; c <= 120; c++) addBlock(c, 8, 'brick');
+      addBlock(119, 4, 'brick');
+      addBlock(120, 4, 'question', 4);
+      addBlock(121, 4, 'brick');
+
+      // Staircase stones before Goal Pole
+      for (let step = 0; step < 4; step++) {
+        const col = 128 + step;
+        for (let r = 12 - step; r <= 12; r++) {
+          addBlock(col, r, 'stone');
+        }
+      }
+      addBlock(GOAL.poleCol, 12, 'stone');
+
+      // Patrolling Goombas
+      goombas = [
+        createGoomba(14, GROUND_ROW - 1, 10, 23),
+        createGoomba(37, GROUND_ROW - 1, 30, 51),
+        createGoomba(63, 8, 61, 65),
+        createGoomba(69, GROUND_ROW - 1, 58, 81),
+        createGoomba(95, 8, 93, 100),
+        createGoomba(99, 8, 93, 100),
+        createGoomba(97, GROUND_ROW - 1, 90, 105),
+        createGoomba(124, GROUND_ROW - 1, 117, 127)
+      ];
+    }
+
+    function createGoomba(col, row, minCol, maxCol) {
+      return {
+        x: col * TILE + 2,
+        y: row * TILE + 4,
+        width: 28,
+        height: 28,
+        vx: -1.15,
+        vy: 0,
+        minX: minCol * TILE,
+        maxX: (maxCol + 1) * TILE,
+        alive: true,
+        squished: false,
+        squishTimer: 0
+      };
+    }
+
+    function resetGame() {
+      state.mode = 'PLAYING';
+      state.score = 0;
+      state.coins = 0;
+      state.time = 400;
+      state.timeAccumulator = 0;
+      state.cameraX = 0;
+      state.bannerMessage = '';
+      state.bannerTimer = 0;
+      state.activeQuestionBlock = null;
+      state.flagSliding = false;
+      state.flagY = GOAL.poleTopRow * TILE + 8;
+
+      player.x = 3 * TILE;
+      player.y = (GROUND_ROW - 1) * TILE;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.onGround = false;
+      player.isSuper = false;
+      player.height = 30;
+      player.invulnTimer = 0;
+      player.lastSafeX = player.x;
+      player.lastSafeY = player.y;
+      player.autoWalkToCastle = false;
+
+      buildLevel();
+      hideAllOverlays();
+      updateHud();
+    }
+
+    function hideAllOverlays() {
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+    }
+
+    function showBanner(msg, duration = 2.6) {
+      state.bannerMessage = msg;
+      state.bannerTimer = duration;
+    }
+
+    function addFloatingText(x, y, text, color = '#FFFFFF') {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.15
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 1.8 + Math.random() * 3.2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          color,
+          life: 0.55 + Math.random() * 0.25
+        });
+      }
+    }
+
+    function updateHud() {
+      document.getElementById('hud-score').textContent = String(state.score).padStart(6, '0');
+      document.getElementById('hud-coins').textContent = 'x' + String(state.coins).padStart(2, '0');
+      document.getElementById('hud-solved').textContent = `${getSolvedCount()}/5`;
+      document.getElementById('hud-time').textContent = String(Math.max(0, Math.ceil(state.time))).padStart(3, '0');
+    }
+
+    // =========================================================================
+    // 5. QUIZ POP-UP SYSTEM (SMA KATA BAKU & TIDAK BAKU)
+    // =========================================================================
+    function triggerQuestionModal(block) {
+      state.mode = 'QUIZ';
+      state.activeQuestionBlock = block;
+      state.selectedOption = null;
+      state.quizAnsweredCorrectly = false;
+
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      keys.jumpJustPressed = false;
+
+      sfx.questionSpawn();
+
+      mushrooms.push({
+        x: block.x + 2,
+        y: block.y,
+        targetY: block.y - TILE + 2,
+        blockRef: block,
+        collected: false
+      });
+
+      const qData = QUIZ_QUESTIONS[block.questionIdx];
+      document.getElementById('quiz-badge').textContent = qData.level;
+      document.getElementById('quiz-question').innerHTML = qData.question.replace(/\n/g, '<br>');
+
+      const optionsContainer = document.getElementById('quiz-options');
+      optionsContainer.innerHTML = '';
+      const isShort = qData.options.every(o => o.length <= 24);
+      optionsContainer.className = isShort ? 'quiz-options two-col' : 'quiz-options';
+
+      const letters = ['A', 'B', 'C', 'D'];
+      qData.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-key">${letters[idx]}.</span><span>${optText}</span>`;
+        btn.addEventListener('click', () => handleAnswerSelection(idx));
+        optionsContainer.appendChild(btn);
+      });
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      feedbackEl.classList.add('hidden');
+      feedbackEl.className = 'quiz-feedback hidden';
+
+      const actionsEl = document.getElementById('quiz-actions');
+      actionsEl.classList.add('hidden');
+
+      document.getElementById('quiz-overlay').classList.remove('hidden');
+    }
+
+    function handleAnswerSelection(chosenIndex) {
+      if (state.selectedOption !== null) return;
+      state.selectedOption = chosenIndex;
+
+      const block = state.activeQuestionBlock;
+      const qData = QUIZ_QUESTIONS[block.questionIdx];
+      const optionBtns = document.querySelectorAll('#quiz-options .option-btn');
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const actionsEl = document.getElementById('quiz-actions');
+      const continueBtn = document.getElementById('btn-quiz-continue');
+
+      optionBtns.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qData.correctIndex) {
+          btn.classList.add('correct');
+        } else if (idx === chosenIndex) {
+          btn.classList.add('wrong');
+        }
+      });
+
+      if (chosenIndex === qData.correctIndex) {
+        state.quizAnsweredCorrectly = true;
+        block.solved = true;
+        block.type = 'used';
+
+        sfx.correct();
+
+        if (!player.isSuper) {
+          player.y -= 10;
+          player.height = 40;
+          player.isSuper = true;
+        }
+        state.score += 1000;
+        state.coins += 5;
+        spawnParticles(block.x + 16, block.y + 16, '#7CF87C', 10);
+        addFloatingText(block.x, block.y - 24, 'SUPER! +1000', '#7CF87C');
+
+        const solvedCount = getSolvedCount();
+        feedbackEl.className = 'quiz-feedback success';
+        feedbackEl.innerHTML = `
+          <div style="color:#7CF87C; margin-bottom:6px;">&#9733; JAWABAN TEPAT! EFEK JAMUR SUPER AKTIF! (+1000 SKOR, +5 KOIN)</div>
+          <div>${qData.explanation}</div>
+          <div style="margin-top:8px; color:#F8D878;">Progres Blok '?': ${solvedCount}/5 Selesai</div>
+        `;
+        continueBtn.textContent = solvedCount === 5 ? 'MENUJU BENDERA! \u25B6' : 'LANJUT MAIN \u25B6';
+        continueBtn.className = 'nes-btn green';
+      } else {
+        state.quizAnsweredCorrectly = false;
+        // Keep block as 'question' so player can retry later
+        sfx.wrong();
+
+        if (player.isSuper) {
+          player.isSuper = false;
+          player.height = 30;
+          player.y += 10;
+          addFloatingText(block.x, block.y - 24, 'MINI LAGI!', '#FF7878');
+        }
+
+        feedbackEl.className = 'quiz-feedback error';
+        feedbackEl.innerHTML = `
+          <div style="color:#FF8A8A; margin-bottom:6px;">&#10008; BELUM TEPAT! BLOK [?] TETAP AKTIF UNTUK DICOBA LAGI.</div>
+          <div>${qData.explanation}</div>
+          <div style="margin-top:8px; color:#F8D878;">Tips: Sundul kembali blok [?] ini setelah memahami pembahasannya.</div>
+        `;
+        continueBtn.textContent = 'COBA LAGI NANTI \u25B6';
+        continueBtn.className = 'nes-btn';
+      }
+
+      feedbackEl.classList.remove('hidden');
+      actionsEl.classList.remove('hidden');
+      updateHud();
+    }
+
+    document.getElementById('btn-quiz-continue').addEventListener('click', () => {
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      state.activeQuestionBlock = null;
+      state.mode = 'PLAYING';
+      if (state.quizAnsweredCorrectly && getSolvedCount() === 5) {
+        showBanner('SEMUA 5 SOAL SELESAI! RAIH TIANG BENDERA DI KANAN!', 3.2);
+      }
+    });
+
+    // =========================================================================
+    // 6. PHYSICS, COLLISIONS, ENEMIES & FLAGPOLE VICTORY
+    // =========================================================================
+    function rectsOverlap(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    function getSolidTilesAt(rect) {
+      const solids = [];
+      const minCol = Math.floor(rect.x / TILE) - 1;
+      const maxCol = Math.floor((rect.x + rect.width) / TILE) + 1;
+      const minRow = Math.floor(rect.y / TILE) - 1;
+      const maxRow = Math.floor((rect.y + rect.height) / TILE) + 1;
+
+      // Ground tiles (rows 13 & 14) outside pits
+      for (let c = minCol; c <= maxCol; c++) {
+        if (c < 0 || c >= WORLD_COLS || isPitColumn(c)) continue;
+        for (let r = GROUND_ROW; r < WORLD_ROWS; r++) {
+          if (r >= minRow && r <= maxRow) {
+            solids.push({
+              x: c * TILE,
+              y: r * TILE,
+              width: TILE,
+              height: TILE,
+              isGround: true
+            });
+          }
+        }
+      }
+
+      // Elevated/placed blocks
+      for (const b of blocks) {
+        if (b.col >= minCol && b.col <= maxCol && b.row >= minRow && b.row <= maxRow) {
+          solids.push({
+            x: b.x,
+            y: b.y,
+            width: TILE,
+            height: TILE,
+            blockRef: b
+          });
+        }
+      }
+
+      return solids;
+    }
+
+    function handlePlayerHit() {
+      if (player.invulnTimer > 0) return;
+
+      sfx.hurt();
+      if (player.isSuper) {
+        player.isSuper = false;
+        player.height = 30;
+        player.y += 10;
+        player.invulnTimer = 1.4;
+        addFloatingText(player.x, player.y - 16, 'POWER DOWN!', '#FF8A8A');
+      } else {
+        player.invulnTimer = 1.2;
+        state.score = Math.max(0, state.score - 200);
+        addFloatingText(player.x, player.y - 16, '-200', '#FF6B6B');
+        // Knockback slightly
+        player.vy = -6.5;
+        player.vx = -player.facing * 3;
+      }
+      updateHud();
+    }
+
+    function respawnFromPit() {
+      sfx.hurt();
+      if (player.isSuper) {
+        player.isSuper = false;
+        player.height = 30;
+      }
+      state.score = Math.max(0, state.score - 300);
+      player.x = player.lastSafeX;
+      player.y = player.lastSafeY - 8;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.invulnTimer = 1.5;
+      showBanner('HATI-HATI JURANG! KEMBALI KE POS AMAN (-300 SKOR)', 2.2);
+      updateHud();
+    }
+
+    function updatePlaying(dt) {
+      // Timer
+      state.timeAccumulator += dt;
+      if (state.timeAccumulator >= 1) {
+        state.timeAccumulator -= 1;
+        state.time = Math.max(0, state.time - 1);
+      }
+
+      if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) state.bannerMessage = '';
+      }
+
+      if (player.invulnTimer > 0) {
+        player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      }
+
+      // Horizontal movement
+      const accel = 0.55;
+      const maxSpeed = 4.2;
+      const friction = 0.82;
+
+      if (keys.left && !keys.right) {
+        player.vx = Math.max(-maxSpeed, player.vx - accel);
+        player.facing = -1;
+      } else if (keys.right && !keys.left) {
+        player.vx = Math.min(maxSpeed, player.vx + accel);
+        player.facing = 1;
+      } else {
+        player.vx *= friction;
+        if (Math.abs(player.vx) < 0.08) player.vx = 0;
+      }
+
+      // Jump
+      if (keys.jumpJustPressed && player.onGround) {
+        player.vy = -11.4;
+        player.onGround = false;
+        sfx.jump();
+      }
+      keys.jumpJustPressed = false;
+
+      // Gravity
+      player.vy = Math.min(13.5, player.vy + 0.52);
+
+      // Move X & collide
+      player.x += player.vx;
+      if (player.x < 0) {
+        player.x = 0;
+        player.vx = 0;
+      }
+      if (player.x + player.width > WORLD_COLS * TILE) {
+        player.x = WORLD_COLS * TILE - player.width;
+        player.vx = 0;
+      }
+
+      for (const s of getSolidTilesAt(player)) {
+        if (rectsOverlap(player, s)) {
+          if (player.vx > 0) {
+            player.x = s.x - player.width;
+            player.vx = 0;
+          } else if (player.vx < 0) {
+            player.x = s.x + s.width;
+            player.vx = 0;
+          }
+        }
+      }
+
+      // Move Y & collide
+      player.y += player.vy;
+      player.onGround = false;
+
+      for (const s of getSolidTilesAt(player)) {
+        if (rectsOverlap(player, s)) {
+          if (player.vy > 0) {
+            player.y = s.y - player.height;
+            player.vy = 0;
+            player.onGround = true;
+
+            // Record safe ground position when standing on solid ground/stone
+            const pCol = Math.floor((player.x + player.width / 2) / TILE);
+            if (s.isGround && !isPitColumn(pCol)) {
+              player.lastSafeX = player.x;
+              player.lastSafeY = player.y;
+            }
+          } else if (player.vy < 0) {
+            player.y = s.y + s.height;
+            player.vy = 0;
+
+            // Headbutt block
+            if (s.blockRef) {
+              const b = s.blockRef;
+              b.bumpVel = -4.2;
+              if (b.type === 'question' && !b.solved && state.mode === 'PLAYING') {
+                triggerQuestionModal(b);
+                return;
+              } else {
+                sfx.bump();
+              }
+            }
+          }
+        }
+      }
+
+      // Walk animation
+      if (player.onGround && Math.abs(player.vx) > 0.3) {
+        player.walkCycle += Math.abs(player.vx) * 0.14;
+      } else {
+        player.walkCycle = 0;
+      }
+
+      // Pit check
+      if (player.y > LOGICAL_HEIGHT + 16) {
+        respawnFromPit();
+      }
+
+      // Check Flagpole collision
+      const poleX = GOAL.poleCol * TILE + TILE / 2 - 4;
+      const poleTop = GOAL.poleTopRow * TILE;
+      const poleBottom = GOAL.poleBottomRow * TILE;
+      if (
+        player.x + player.width >= poleX &&
+        player.x <= poleX + 12 &&
+        player.y + player.height >= poleTop &&
+        player.y <= poleBottom
+      ) {
+        if (getSolvedCount() < 5) {
+          // Bounce player back gently if not all 5 questions solved
+          player.vx = -3.5;
+          player.vy = -7.5;
+          player.x = poleX - player.width - 4;
+          sfx.bump();
+          showBanner(`BELUM LENGKAP! JAWAB SEMUA 5 SOAL [?] DULU (${getSolvedCount()}/5)`, 3.0);
+        } else {
+          // Start Flag Slide victory sequence!
+          state.mode = 'FLAG_SLIDE';
+          state.flagSliding = true;
+          state.score += 2000;
+          player.x = poleX - player.width + 2;
+          player.vx = 0;
+          player.vy = 2.6;
+          sfx.victory();
+          addFloatingText(poleX, poleTop, 'STAGE CLEAR! +2000', '#7CF87C');
+          updateHud();
+        }
+      }
+
+      // Update block bumps
+      for (const b of blocks) {
+        if (b.bumpOffset !== 0 || b.bumpVel !== 0) {
+          b.bumpOffset += b.bumpVel;
+          b.bumpVel += 0.75;
+          if (b.bumpOffset >= 0) {
+            b.bumpOffset = 0;
+            b.bumpVel = 0;
+          }
+        }
+      }
+
+      // Update spawned mushrooms
+      for (const m of mushrooms) {
+        if (!m.collected && m.y > m.targetY) {
+          m.y -= 1.6;
+        }
+      }
+
+      // Update Goombas
+      for (const g of goombas) {
+        if (!g.alive) continue;
+
+        if (g.squished) {
+          g.squishTimer -= dt;
+          if (g.squishTimer <= 0) g.alive = false;
+          continue;
+        }
+
+        g.x += g.vx;
+        if (g.x <= g.minX) {
+          g.x = g.minX;
+          g.vx = Math.abs(g.vx);
+        } else if (g.x + g.width >= g.maxX) {
+          g.x = g.maxX - g.width;
+          g.vx = -Math.abs(g.vx);
+        }
+
+        // Prevent walking into pits
+        const aheadCol = Math.floor((g.vx > 0 ? g.x + g.width + 2 : g.x - 2) / TILE);
+        const gRow = Math.floor((g.y + g.height) / TILE);
+        if (gRow >= GROUND_ROW && isPitColumn(aheadCol)) {
+          g.vx *= -1;
+        }
+
+        if (rectsOverlap(player, g)) {
+          const isStomping = player.vy > 0 && player.y + player.height - player.vy <= g.y + 10;
+          if (isStomping) {
+            g.squished = true;
+            g.squishTimer = 0.35;
+            player.vy = -8.5;
+            state.score += 200;
+            sfx.stomp();
+            spawnParticles(g.x + g.width / 2, g.y + g.height / 2, '#FF9E6D', 6);
+            addFloatingText(g.x, g.y - 10, '+200', '#F8D878');
+            updateHud();
+          } else {
+            handlePlayerHit();
+          }
+        }
+      }
+
+      // Camera follow
+      const viewW = getLogicalWidth();
+      const targetCam = player.x - viewW * 0.35;
+      const maxCam = Math.max(0, WORLD_COLS * TILE - viewW);
+      state.cameraX += (Math.max(0, Math.min(maxCam, targetCam)) - state.cameraX) * 0.14;
+    }
+
+    function updateFlagSlide(dt) {
+      const bottomY = (GOAL.poleBottomRow - 1) * TILE + 4;
+      if (state.flagY < bottomY) {
+        state.flagY = Math.min(bottomY, state.flagY + 150 * dt);
+      }
+      if (player.y + player.height < GROUND_ROW * TILE) {
+        player.y = Math.min(GROUND_ROW * TILE - player.height, player.y + 150 * dt);
+      } else {
+        player.autoWalkToCastle = true;
+        player.vx = 2.4;
+        player.facing = 1;
+        player.x += player.vx;
+        player.walkCycle += 0.18;
+
+        const castleDoorX = (GOAL.castleCol + 1.5) * TILE;
+        if (player.x >= castleDoorX) {
+          finishVictory();
+        }
+      }
+    }
+
+    function finishVictory() {
+      if (state.mode === 'VICTORY') return;
+      state.mode = 'VICTORY';
+
+      const timeBonus = Math.ceil(state.time) * 10;
+      state.score += timeBonus;
+
+      document.getElementById('final-score').textContent = String(state.score).padStart(6, '0');
+      document.getElementById('final-coins').textContent = 'x' + String(state.coins).padStart(2, '0');
+      document.getElementById('final-solved').textContent = `${getSolvedCount()} / 5`;
+      document.getElementById('final-time-bonus').textContent = `+${timeBonus}`;
+      document.getElementById('victory-overlay').classList.remove('hidden');
+      updateHud();
+    }
+
+    // =========================================================================
+    // 7. 8-BIT NES CANVAS RENDERER
+    // =========================================================================
+    function getLogicalWidth() {
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      return Math.max(480, Math.round(LOGICAL_HEIGHT * aspect));
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+    }
+
+    function drawCloud(x, y, widthTiles) {
+      ctx.fillStyle = '#FFFFFF';
+      const w = widthTiles * TILE;
+      ctx.beginPath();
+      ctx.roundRect(x, y + 10, w, 18, 9);
+      ctx.arc(x + w * 0.25, y + 10, 11, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.52, y + 7, 14, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.78, y + 11, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawHill(col, size) {
+      const baseY = GROUND_ROW * TILE;
+      const x = col * TILE;
+      const w = size === 'large' ? 160 : 96;
+      const h = size === 'large' ? 76 : 44;
+
+      ctx.fillStyle = '#00A800';
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + w * 0.5, baseY - h * 2.1, x + w, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#58D854';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.22, baseY);
+      ctx.quadraticCurveTo(x + w * 0.5, baseY - h * 1.65, x + w * 0.78, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBush(col, widthTiles) {
+      const baseY = GROUND_ROW * TILE;
+      const x = col * TILE;
+      const w = widthTiles * TILE;
+
+      ctx.fillStyle = '#58D854';
+      ctx.beginPath();
+      ctx.roundRect(x, baseY - 22, w, 22, 11);
+      ctx.arc(x + 14, baseY - 20, 12, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.5, baseY - 24, 14, 0, Math.PI * 2);
+      ctx.arc(x + w - 14, baseY - 20, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBlock(b) {
+      const x = b.x;
+      const y = b.y + b.bumpOffset;
+
+      if (b.type === 'brick') {
+        ctx.fillStyle = '#C84C0C';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = '#4A1800';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+
+        // Mortar lines
+        ctx.fillStyle = '#FCA044';
+        ctx.fillRect(x + 2, y + 3, TILE - 4, 2);
+        ctx.fillRect(x + 2, y + 17, TILE - 4, 2);
+        ctx.fillStyle = '#4A1800';
+        ctx.fillRect(x + 15, y + 2, 2, 14);
+        ctx.fillRect(x + 7, y + 18, 2, 12);
+        ctx.fillRect(x + 23, y + 18, 2, 12);
+      } else if (b.type === 'question') {
+        const pulse = Math.sin(state.animFrame * 0.35) > 0;
+        ctx.fillStyle = pulse ? '#F89800' : '#E88400';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = '#582800';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+
+        // Corner rivets
+        ctx.fillStyle = '#FCE0A0';
+        ctx.fillRect(x + 3, y + 3, 3, 3);
+        ctx.fillRect(x + TILE - 6, y + 3, 3, 3);
+        ctx.fillRect(x + 3, y + TILE - 6, 3, 3);
+        ctx.fillRect(x + TILE - 6, y + TILE - 6, 3, 3);
+
+        // Question mark glyph
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 16px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', x + TILE / 2 + 1, y + TILE / 2 + 2);
+      } else if (b.type === 'used') {
+        ctx.fillStyle = '#7C5838';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = '#382414';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        ctx.fillStyle = '#382414';
+        ctx.fillRect(x + 6, y + 6, 4, 4);
+        ctx.fillRect(x + 22, y + 6, 4, 4);
+        ctx.fillRect(x + 6, y + 22, 4, 4);
+        ctx.fillRect(x + 22, y + 22, 4, 4);
+      } else if (b.type === 'stone') {
+        ctx.fillStyle = '#9C6838';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = '#3B220C';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        ctx.fillStyle = '#D89C60';
+        ctx.fillRect(x + 3, y + 3, TILE - 6, 3);
+      }
+    }
+
+    function drawMushroom(m) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      // Cap
+      ctx.fillStyle = '#E52521';
+      ctx.beginPath();
+      ctx.arc(14, 14, 13, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(8, 8, 4, 0, Math.PI * 2);
+      ctx.arc(20, 8, 4, 0, Math.PI * 2);
+      ctx.arc(14, 5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Stem
+      ctx.fillStyle = '#FCE0B8';
+      ctx.fillRect(7, 13, 14, 12);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(10, 16, 2, 5);
+      ctx.fillRect(16, 16, 2, 5);
+      ctx.restore();
+    }
+
+    function drawGoomba(g) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+
+      if (g.squished) {
+        ctx.fillStyle = '#C84C0C';
+        ctx.fillRect(0, g.height - 8, g.width, 8);
+        ctx.restore();
+        return;
+      }
+
+      // Feet
+      const step = Math.sin(state.animFrame * 0.35) > 0 ? 0 : 4;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(3 + step * 0.4, g.height - 7, 9, 7);
+      ctx.fillRect(g.width - 12 - step * 0.4, g.height - 7, 9, 7);
+
+      // Head / Body
+      ctx.fillStyle = '#C84C0C';
+      ctx.beginPath();
+      ctx.arc(g.width / 2, 12, 13, Math.PI, 0);
+      ctx.lineTo(g.width - 3, g.height - 6);
+      ctx.lineTo(3, g.height - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Eyes & Angry brows
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(6, 9, 6, 7);
+      ctx.fillRect(g.width - 12, 9, 6, 7);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(8, 11, 3, 5);
+      ctx.fillRect(g.width - 11, 11, 3, 5);
+
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+        return; // Blink when invulnerable
+      }
+
+      ctx.save();
+      ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+      ctx.scale(player.facing, 1);
+
+      const w = player.width;
+      const h = player.height;
+      const capColor = player.isSuper ? '#00A800' : '#E52521';
+      const shirtColor = player.isSuper ? '#F89800' : '#E52521';
+      const overallColor = '#2452FC';
+
+      // Cap
+      ctx.fillStyle = capColor;
+      ctx.fillRect(-w / 2 + 2, -h / 2, w - 4, 7);
+      ctx.fillRect(-w / 2 + 2, -h / 2 + 5, w + 1, 3);
+
+      // Face
+      ctx.fillStyle = '#FCA878';
+      ctx.fillRect(-w / 2 + 3, -h / 2 + 8, w - 6, 8);
+      // Eye & mustache
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(3, -h / 2 + 10, 3, 4);
+      ctx.fillRect(2, -h / 2 + 14, 7, 2);
+
+      // Torso / Overalls
+      const torsoTop = -h / 2 + 16;
+      const torsoH = h - 22;
+      ctx.fillStyle = shirtColor;
+      ctx.fillRect(-w / 2 + 3, torsoTop, w - 6, torsoH);
+      ctx.fillStyle = overallColor;
+      ctx.fillRect(-w / 2 + 5, torsoTop + 2, w - 10, torsoH - 2);
+
+      // Legs with walk swing
+      const legSwing = player.onGround ? Math.sin(player.walkCycle) * 4 : 3;
+      ctx.fillStyle = overallColor;
+      ctx.fillRect(-w / 2 + 3 + legSwing, h / 2 - 7, 7, 7);
+      ctx.fillRect(w / 2 - 10 - legSwing, h / 2 - 7, 7, 7);
+
+      ctx.restore();
+    }
+
+    function drawGoalAndCastle() {
+      const poleX = GOAL.poleCol * TILE + TILE / 2 - 3;
+      const topY = GOAL.poleTopRow * TILE;
+      const bottomY = GOAL.poleBottomRow * TILE;
+
+      // Pole
+      ctx.fillStyle = '#7CF87C';
+      ctx.fillRect(poleX, topY, 6, bottomY - topY);
+
+      // Finial orb
+      ctx.fillStyle = '#F8D878';
+      ctx.beginPath();
+      ctx.arc(poleX + 3, topY - 4, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flag
+      ctx.fillStyle = '#00A800';
+      ctx.beginPath();
+      ctx.moveTo(poleX + 6, state.flagY);
+      ctx.lineTo(poleX + 32, state.flagY + 12);
+      ctx.lineTo(poleX + 6, state.flagY + 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Castle
+      const cx = GOAL.castleCol * TILE;
+      const baseY = GROUND_ROW * TILE;
+      const cw = 4 * TILE;
+      const ch = 4 * TILE;
+
+      ctx.fillStyle = '#C84C0C';
+      ctx.fillRect(cx, baseY - ch, cw, ch);
+
+      // Battlements
+      ctx.fillStyle = '#E86C24';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(cx + i * 32 + 4, baseY - ch - 12, 16, 12);
+      }
+
+      // Castle Door
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(cx + cw / 2, baseY - 28, 16, Math.PI, 0);
+      ctx.lineTo(cx + cw / 2 + 16, baseY);
+      ctx.lineTo(cx + cw / 2 - 16, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function render() {
+      const viewW = getLogicalWidth();
+      const scale = canvas.height / LOGICAL_HEIGHT;
+
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // Sky gradient (Classic NES blue)
+      ctx.fillStyle = '#5C94FC';
+      ctx.fillRect(0, 0, viewW, LOGICAL_HEIGHT);
+
+      ctx.save();
+      ctx.translate(-Math.floor(state.cameraX), 0);
+
+      // Clouds
+      for (const c of CLOUDS) {
+        drawCloud(c.col * TILE, c.row * TILE, c.widthTiles);
+      }
+
+      // Hills & Bushes
+      for (const h of HILLS) {
+        drawHill(h.col, h.size);
+      }
+      for (const b of BUSHES) {
+        drawBush(b.col, b.widthTiles);
+      }
+
+      // Ground tiles (skip pits)
+      const startCol = Math.max(0, Math.floor(state.cameraX / TILE) - 1);
+      const endCol = Math.min(WORLD_COLS - 1, Math.ceil((state.cameraX + viewW) / TILE) + 1);
+
+      for (let col = startCol; col <= endCol; col++) {
+        if (isPitColumn(col)) continue;
+        for (let row = GROUND_ROW; row < WORLD_ROWS; row++) {
+          const x = col * TILE;
+          const y = row * TILE;
+          ctx.fillStyle = '#C84C0C';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#3B1400';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+          if (row === GROUND_ROW) {
+            ctx.fillStyle = '#FCA044';
+            ctx.fillRect(x + 2, y + 2, TILE - 4, 4);
+          }
+        }
+      }
+
+      // Goal & Castle
+      drawGoalAndCastle();
+
+      // Blocks
+      for (const b of blocks) {
+        if (b.x + TILE >= state.cameraX - 32 && b.x <= state.cameraX + viewW + 32) {
+          drawBlock(b);
+        }
+      }
+
+      // Mushrooms
+      for (const m of mushrooms) {
+        drawMushroom(m);
+      }
+
+      // Goombas
+      for (const g of goombas) {
+        if (g.alive) drawGoomba(g);
+      }
+
+      // Player
+      drawPlayer();
+
+      // Particles
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+      }
+
+      // Floating score texts
+      for (const ft of floatingTexts) {
+        ctx.fillStyle = '#000000';
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+
+      ctx.restore();
+
+      // On-screen banner notification
+      if (state.bannerMessage) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(viewW * 0.1, 52, viewW * 0.8, 34);
+        ctx.strokeStyle = '#F8D878';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(viewW * 0.1, 52, viewW * 0.8, 34);
+
+        ctx.fillStyle = '#F8D878';
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.bannerMessage, viewW / 2, 69);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. MAIN LOOP & INPUT BINDINGS
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      state.animTimer += dt;
+      if (state.animTimer >= 0.08) {
+        state.animTimer = 0;
+        state.animFrame++;
+      }
+
+      if (state.mode === 'PLAYING') {
+        updatePlaying(dt);
+        updateHud();
+      } else if (state.mode === 'FLAG_SLIDE') {
+        updateFlagSlide(dt);
+      }
+
+      // Update floating texts & particles even during transitions
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 28 * dt;
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (state.mode !== 'PLAYING') return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        keys.left = true;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        keys.right = true;
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        e.preventDefault();
+        if (!keys.jump) keys.jumpJustPressed = true;
+        keys.jump = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        keys.left = false;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        keys.right = false;
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        keys.jump = false;
+      }
+    });
+
+    // Touch / Virtual buttons
+    function bindHoldButton(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        el.classList.add('pressed');
+        onDown();
+      };
+      const up = (e) => {
+        e.preventDefault();
+        el.classList.remove('pressed');
+        onUp();
+      };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+      el.addEventListener('pointercancel', up);
+    }
+
+    bindHoldButton('btn-left', () => { keys.left = true; }, () => { keys.left = false; });
+    bindHoldButton('btn-right', () => { keys.right = true; }, () => { keys.right = false; });
+    bindHoldButton(
+      'btn-jump',
+      () => {
+        if (!keys.jump) keys.jumpJustPressed = true;
+        keys.jump = true;
+      },
+      () => { keys.jump = false; }
+    );
+
+    // UI Buttons
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      sfx.init();
+      resetGame();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      sfx.init();
+      resetGame();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      sfx.init();
+      resetGame();
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      btnSound.textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+      if (sfx.enabled) sfx.coin();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Init
+    resizeCanvas();
+    buildLevel();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
